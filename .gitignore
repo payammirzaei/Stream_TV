@@ -1,0 +1,15 @@
+# Local env (ports, secrets)
+.env
+
+# Large input videos (mount ./media in docker-compose)
+media/*.mp4
+media/*.mkv
+media/*.mov
+media/*.avi
+
+# OS / editor
+Thumbs.db
+desktop.ini
+.DS_Store
+*.swp
+*~

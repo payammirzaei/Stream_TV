@@ -1,0 +1,34 @@
+services:
+  nginx:
+    image: nginx-i
+    container_name: ${NGINX_HOST}
+    build:
+      context: nginx
+      dockerfile: Dockerfile
+      args:
+        ENABLED_MODULES: rtmp
+    env_file: .env
+    ports:
+      - "${HTTP_PORT}:${HTTP_PORT}"
+      - "${RTMP_PORT}:${RTMP_PORT}"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/rtmp.conf:/etc/nginx/templates/rtmp.conf.template:ro
+      - ./nginx/http.conf:/etc/nginx/templates/http.conf.template:ro
+      - ./nginx/index.html:/usr/share/nginx/html/index.html:ro
+
+  ffmpeg:
+    image: ffmpeg-i
+    container_name: ${FFMPEG_HOST}
+    build:
+      context: ./ffmpeg
+      dockerfile: Dockerfile
+    env_file: .env
+    environment:
+      RTMP_URL: rtmp://${NGINX_HOST}:${RTMP_PORT}/hls/my-video
+      INPUT_MEDIA: ${INPUT_MEDIA:-/media/zattoo.mp4}
+    volumes:
+      - ./media:/media:ro
+    depends_on:
+      - nginx
+    restart: unless-stopped

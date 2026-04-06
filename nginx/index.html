@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Zattoo — Live</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;600&family=Outfit:wght@300;500;700&display=swap" rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['Instrument Serif', 'Georgia', 'serif'],
+                        sans: ['Outfit', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        tube: {
+                            glow: '#7cf0ff',
+                            magenta: '#ff3d9a',
+                            amber: '#ffc14d',
+                        },
+                    },
+                    boxShadow: {
+                        'tube-inner': 'inset 0 0 80px rgba(0,0,0,0.65), inset 0 0 20px rgba(124,240,255,0.06)',
+                        'tube-outer': '0 0 0 1px rgba(255,255,255,0.06), 0 25px 80px -12px rgba(0,0,0,0.85), 0 0 120px -30px rgba(124,240,255,0.15)',
+                        'led': '0 0 12px currentColor',
+                    },
+                    animation: {
+                        'scan': 'scan 8s linear infinite',
+                        'float': 'float 6s ease-in-out infinite',
+                        'pulse-soft': 'pulse-soft 2.4s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        scan: {
+                            '0%': { transform: 'translateY(-100%)' },
+                            '100%': { transform: 'translateY(100%)' },
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-6px)' },
+                        },
+                        'pulse-soft': {
+                            '0%, 100%': { opacity: '0.4' },
+                            '50%': { opacity: '1' },
+                        },
+                    },
+                },
+            },
+        };
+    </script>
+    <link href="https://vjs.zencdn.net/8.10.0/video-js.css" rel="stylesheet" />
+    <style>
+        /* Video.js inside the “glass” — fill the tube */
+        .vjs-zattoo .video-js {
+            font-family: Outfit, system-ui, sans-serif;
+        }
+        .vjs-zattoo .video-js .vjs-tech {
+            object-fit: contain;
+            background: #020617;
+        }
+        .vjs-zattoo .vjs-control-bar {
+            background: linear-gradient(to top, rgba(2,6,23,0.92), transparent);
+            border-radius: 0 0 0.5rem 0.5rem;
+        }
+        /* CRT scanlines + vignette */
+        .crt-overlay {
+            pointer-events: none;
+            background:
+                radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.55) 100%),
+                repeating-linear-gradient(
+                    0deg,
+                    rgba(0,0,0,0.12),
+                    rgba(0,0,0,0.12) 1px,
+                    transparent 1px,
+                    transparent 3px
+                );
+            mix-blend-mode: multiply;
+        }
+        .crt-glow {
+            pointer-events: none;
+            background: radial-gradient(ellipse at 50% 0%, rgba(124,240,255,0.08), transparent 55%);
+        }
+        .noise {
+            pointer-events: none;
+            opacity: 0.035;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        }
+    </style>
+</head>
+<body class="min-h-full bg-slate-950 text-slate-100 font-sans antialiased selection:bg-tube-glow/30 selection:text-white">
+    <!-- Ambient -->
+    <div class="fixed inset-0 overflow-hidden pointer-events-none">
+        <div class="absolute -top-1/2 left-1/2 h-[120vh] w-[120vw] -translate-x-1/2 rounded-full bg-gradient-to-b from-indigo-600/20 via-fuchsia-600/10 to-transparent blur-3xl"></div>
+        <div class="absolute bottom-0 right-0 h-96 w-96 rounded-full bg-cyan-500/10 blur-[100px]"></div>
+        <div class="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:64px_64px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]"></div>
+    </div>
+
+    <div class="relative z-10 mx-auto flex min-h-full max-w-6xl flex-col px-4 py-10 sm:px-8 lg:py-16">
+        <!-- Header -->
+        <header class="mb-10 flex flex-col items-center text-center sm:mb-14">
+            <p class="mb-2 font-mono text-[10px] uppercase tracking-[0.35em] text-tube-glow/80">broadcast feed</p>
+            <h1 class="font-display text-4xl italic tracking-tight text-white sm:text-5xl md:text-6xl">
+                Zattoo <span class="not-italic text-slate-500">Live</span>
+            </h1>
+            <p class="mt-3 max-w-md text-sm font-light text-slate-400">
+                One channel. Infinite loops. Your stream, framed like it deserves to be.
+            </p>
+        </header>
+
+        <!-- TV unit -->
+        <div class="animate-float mx-auto w-full max-w-4xl">
+            <!-- Antenna -->
+            <div class="relative mx-auto mb-2 flex h-10 w-32 justify-center">
+                <div class="absolute bottom-0 h-px w-24 bg-gradient-to-r from-transparent via-slate-600 to-transparent"></div>
+                <div class="flex gap-16">
+                    <div class="h-12 w-px origin-bottom rotate-[-18deg] rounded-full bg-gradient-to-t from-slate-600 to-slate-400"></div>
+                    <div class="h-12 w-px origin-bottom rotate-[18deg] rounded-full bg-gradient-to-t from-slate-600 to-slate-400"></div>
+                </div>
+            </div>
+
+            <!-- Bezel -->
+            <div class="rounded-[1.75rem] bg-gradient-to-br from-slate-700 via-slate-900 to-slate-950 p-[10px] shadow-tube-outer ring-1 ring-white/10">
+                <div class="rounded-[1.35rem] bg-gradient-to-b from-slate-800/80 to-slate-950 p-3 shadow-[inset_0_2px_20px_rgba(0,0,0,0.5)]">
+                    <!-- Brand strip -->
+                    <div class="mb-3 flex items-center justify-between px-2">
+                        <div class="flex items-center gap-2">
+                            <span class="h-2 w-2 rounded-full bg-emerald-400 shadow-led shadow-emerald-400/80 animate-pulse-soft"></span>
+                            <span class="font-mono text-[10px] uppercase tracking-widest text-slate-500">signal</span>
+                        </div>
+                        <span class="font-mono text-[10px] tracking-[0.2em] text-slate-600">HDMI-1</span>
+                    </div>
+
+                    <!-- Screen stack -->
+                    <div class="relative overflow-hidden rounded-xl bg-black shadow-tube-inner ring-1 ring-white/5">
+                        <div class="crt-glow absolute inset-0 z-20"></div>
+                        <div class="crt-overlay absolute inset-0 z-20"></div>
+                        <div class="noise absolute inset-0 z-20"></div>
+                        <div class="absolute inset-0 z-10 bg-gradient-to-tr from-cyan-500/5 via-transparent to-fuchsia-500/5 pointer-events-none"></div>
+
+                        <!-- Moving scan bar -->
+                        <div class="pointer-events-none absolute inset-0 z-30 overflow-hidden opacity-30">
+                            <div class="h-[40%] w-full animate-scan bg-gradient-to-b from-transparent via-white/5 to-transparent"></div>
+                        </div>
+
+                        <div class="vjs-zattoo relative w-full bg-black">
+                            <video
+                                id="player"
+                                class="video-js vjs-big-play-centered vjs-fluid"
+                                controls
+                                autoplay
+                                muted
+                                playsinline
+                            >
+                                <source src="/hls/my-video.m3u8" type="application/x-mpegURL" />
+                            </video>
+                        </div>
+                    </div>
+
+                    <!-- Info bar -->
+                    <div class="mt-4 flex flex-wrap items-center justify-between gap-3 px-1">
+                        <div class="flex items-center gap-3">
+                            <span class="rounded border border-red-500/40 bg-red-950/50 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-red-400">
+                                Live
+                            </span>
+                            <span class="font-mono text-xs text-slate-400">CH <span class="text-tube-glow">01</span></span>
+                        </div>
+                        <div class="font-mono text-[11px] tabular-nums text-slate-500">
+                            <span id="clock">--:--:--</span>
+                            <span class="mx-2 text-slate-700">|</span>
+                            <span id="date">----------</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stand -->
+            <div class="mx-auto mt-2 flex w-[55%] flex-col items-center">
+                <div class="h-3 w-full rounded-b-lg bg-gradient-to-b from-slate-700 to-slate-900 shadow-lg ring-1 ring-white/5"></div>
+                <div class="mt-1 h-2 w-[70%] rounded-full bg-gradient-to-r from-slate-800 via-slate-700 to-slate-800"></div>
+            </div>
+        </div>
+
+        <!-- Footer hint -->
+        <footer class="mt-14 text-center">
+            <p class="font-mono text-[10px] uppercase tracking-[0.25em] text-slate-600">
+                HLS · nginx-rtmp · video.js
+            </p>
+        </footer>
+    </div>
+
+    <script src="https://vjs.zencdn.net/8.10.0/video.min.js"></script>
+    <script>
+        (function () {
+            var player = videojs('player', {
+                fluid: true,
+                responsive: true,
+                autoplay: 'muted',
+                html5: { vhs: { overrideNative: true } },
+            });
+
+            function tick() {
+                var now = new Date();
+                var el = document.getElementById('clock');
+                var d = document.getElementById('date');
+                if (el) {
+                    el.textContent = now.toLocaleTimeString(undefined, { hour12: false });
+                }
+                if (d) {
+                    d.textContent = now.toLocaleDateString(undefined, {
+                        weekday: 'short',
+                        year: 'numeric',
+                        month: 'short',
+                        day: 'numeric',
+                    });
+                }
+            }
+            tick();
+            setInterval(tick, 1000);
+        })();
+    </script>
+</body>
+</html>
